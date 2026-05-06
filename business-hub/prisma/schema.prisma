@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  phone          String   @unique
+  passwordHash   String
+  walletBalance  Float    @default(0)
+  isVerified     Boolean  @default(false)
+  isPremium      Boolean  @default(false)
+  premiumPlan    String?
+  assessmentDone Boolean  @default(false)
+  bonusReceived  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  completedTasks     CompletedTask[]
+  walletTransactions WalletTransaction[]
+  payments           Payment[]
+}
+
+model Task {
+  id          String  @id @default(cuid())
+  title       String
+  description String
+  reward      Float
+  category    String
+  difficulty  String  @default("easy")
+  isFree      Boolean @default(false)
+  order       Int     @default(0)
+
+  completedTasks CompletedTask[]
+
+  createdAt DateTime @default(now())
+}
+
+model CompletedTask {
+  id       String @id @default(cuid())
+  userId   String
+  taskId   String
+  response String @db.Text
+  reward   Float
+
+  user Task @relation(fields: [taskId], references: [id])
+  task User @relation(fields: [userId], references: [id])
+
+  completedAt DateTime @default(now())
+
+  @@unique([userId, taskId])
+}
+
+model WalletTransaction {
+  id          String @id @default(cuid())
+  userId      String
+  amount      Float
+  type        String // credit | debit
+  description String
+  reference   String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id        String @id @default(cuid())
+  userId    String
+  amount    Float
+  plan      String
+  reference String @unique
+  status    String @default("pending") // pending | success | failed
+  provider  String @default("paystack")
+
+  user User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
